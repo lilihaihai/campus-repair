@@ -40,9 +40,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         (rs, row) -> new AppUser(rs.getLong("id"), rs.getString("username"), rs.getString("display_name"), List.of()), userId);
                     List<org.springframework.security.core.GrantedAuthority> authorities = jdbc.query(
                         "SELECT DISTINCT p.code FROM app_permission p JOIN role_permission rp ON rp.permission_id=p.id JOIN user_role ur ON ur.role_id=rp.role_id WHERE ur.user_id=?",
-                        (rs, row) -> (org.springframework.security.core.GrantedAuthority) () -> rs.getString(1), userId);
+                        (rs, row) -> {
+                            String code = rs.getString(1);
+                            return (org.springframework.security.core.GrantedAuthority) () -> code;
+                        }, userId);
                     authorities.addAll(jdbc.query("SELECT r.code FROM app_role r JOIN user_role ur ON ur.role_id=r.id WHERE ur.user_id=?",
-                        (rs, row) -> (org.springframework.security.core.GrantedAuthority) () -> "ROLE_" + rs.getString(1), userId));
+                        (rs, row) -> {
+                            String code = "ROLE_" + rs.getString(1);
+                            return (org.springframework.security.core.GrantedAuthority) () -> code;
+                        }, userId));
                     var auth = new UsernamePasswordAuthenticationToken(user, null, authorities);
                     auth.setDetails(jti);
                     SecurityContextHolder.getContext().setAuthentication(auth);
